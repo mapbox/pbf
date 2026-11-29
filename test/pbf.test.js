@@ -512,6 +512,24 @@ test('write a raw message > 0x10000000', () => {
     assert.deepEqual(bytes.subarray(encodedSize.length, encodedSize.length + markerSize), encodedMarker);
 });
 
+test('large field numbers round-trip as unsigned tags', () => {
+    const writer = new PbfWriter();
+    writer.writeVarintField(0x10000000, 42);
+    writer.writeStringField(0x1fffffff, 'x');
+    const buf = writer.finish();
+
+    const reader = new PbfReader(buf);
+    assert.equal(reader.nextField(), 0x10000000);
+    assert.equal(reader.readVarint(), 42);
+    assert.equal(reader.nextField(), 0x1fffffff);
+    assert.equal(reader.readString(), 'x');
+    assert.equal(reader.nextField(), 0);
+    assert.deepEqual(toArray(buf), [
+        0x80, 0x80, 0x80, 0x80, 0x08, 42,
+        0xfa, 0xff, 0xff, 0xff, 0x0f, 1, 0x78
+    ]);
+});
+
 test('nextField implicitly skips unread fields', () => {
     // Encode three fields: varint #1 = 42, string #2 = "hi", varint #3 = 7.
     const w = new PbfWriter();

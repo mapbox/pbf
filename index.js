@@ -258,7 +258,8 @@ export class PbfWriter {
      * @param {number} type
      */
     writeTag(tag, type) {
-        this.writeVarint((tag << 3) | type);
+        // A 29-bit field number plus the wire type can set the sign bit.
+        this.writeVarint(((tag << 3) | type) >>> 0);
     }
 
     /** @param {number} min */
