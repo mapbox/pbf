@@ -15,3 +15,8 @@ message TypeNotString {
 	bool boolVal = 3;
 	float float = 4;
 }
+message TypeStringRepeated {
+	repeated int64 packed = 1 [jstype = JS_STRING, packed = true];
+	repeated int32 unpacked = 2 [jstype = JS_STRING];
+	repeated double doubles = 3 [jstype = JS_STRING, packed = true];
+}

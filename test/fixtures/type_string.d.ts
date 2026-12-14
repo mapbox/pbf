@@ -19,3 +19,11 @@ export interface TypeNotString {
 }
 export function readTypeNotString(pbf: PbfReader, end?: number): TypeNotString;
 export function writeTypeNotString(obj: DeepPartial<TypeNotString>, pbf: PbfWriter): void;
+
+export interface TypeStringRepeated {
+    packed: string[];
+    unpacked: string[];
+    doubles: string[];
+}
+export function readTypeStringRepeated(pbf: PbfReader, end?: number): TypeStringRepeated;
+export function writeTypeStringRepeated(obj: DeepPartial<TypeStringRepeated>, pbf: PbfWriter): void;

@@ -364,7 +364,13 @@ function compileScalarFieldRead(ctx, field, target) {
  */
 function compilePackedRead(ctx, field) {
     const {m, signed} = getMethod(ctx, field);
-    return `pbf.readPacked${m}(obj.${field.name}${signed ? ', true' : ''})`;
+    const read = `pbf.readPacked${m}`;
+    const signedArg = signed ? ', true' : '';
+    // JS_STRING fields hold strings, so convert the numbers the packed reader decodes
+    if (fieldShouldUseStringAsNumber(field)) {
+        return `for (const value of ${read}([]${signedArg})) obj.${field.name}.push(value.toString())`;
+    }
+    return `${read}(obj.${field.name}${signedArg})`;
 }
 
 /**
@@ -399,8 +405,11 @@ function compileFieldWrite(ctx, field, name) {
     if (sub) return `pbf.writeMessage(${field.tag}, write${sub._name}, ${name})`;
 
     if (fieldShouldUseStringAsNumber(field)) {
-        name = field.type === 'float' || field.type === 'double' ?
-            `parseFloat(${name})` : `parseInt(${name}, 10)`;
+        /** @param {string} value */
+        const parse = value => (field.type === 'float' || field.type === 'double' ?
+            `parseFloat(${value})` : `parseInt(${value}, 10)`);
+        // a packed field is written as a whole array, so parse each of its items
+        name = isPacked(field) ? `${name}.map(value => ${parse('value')})` : parse(name);
     }
     const {m} = getMethod(ctx, field);
     const fn = isPacked(field) ? `writePacked${m}` : `write${m}Field`;

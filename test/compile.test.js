@@ -416,6 +416,24 @@ test('handles jstype=JS_STRING', () => {
     assert.equal(data.float, 12);
 });
 
+test('handles jstype=JS_STRING on repeated fields', () => {
+    const proto = resolve(new URL('fixtures/type_string.proto', import.meta.url));
+    const {readTypeStringRepeated, writeTypeStringRepeated} = compile(proto);
+    const pbf = new PbfWriter();
+
+    writeTypeStringRepeated({
+        packed: ['-5', '10000'],
+        unpacked: ['1', '-2'],
+        doubles: ['1.5', '-12']
+    }, pbf);
+
+    const data = readTypeStringRepeated(new PbfReader(pbf.finish()));
+
+    assert.deepEqual(data.packed, ['-5', '10000']);
+    assert.deepEqual(data.unpacked, ['1', '-2']);
+    assert.deepEqual(data.doubles, ['1.5', '-12']);
+});
+
 test('handles negative varint', () => {
     const proto = resolve(new URL('fixtures/varint.proto', import.meta.url));
     const {readEnvelope, writeEnvelope} = compile(proto);

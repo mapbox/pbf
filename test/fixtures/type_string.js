@@ -38,3 +38,19 @@ export function writeTypeNotString(obj, pbf) {
     if (obj.boolVal) pbf.writeBooleanField(3, obj.boolVal);
     if (obj.float) pbf.writeFloatField(4, obj.float);
 }
+
+export function readTypeStringRepeated(pbf, end) {
+    const obj = {packed: [], unpacked: [], doubles: []};
+    let field;
+    while ((field = pbf.nextField(end))) {
+        if (field === 1) for (const value of pbf.readPackedVarint([], true)) obj.packed.push(value.toString());
+        else if (field === 2) for (const value of pbf.readPackedVarint([], true)) obj.unpacked.push(value.toString());
+        else if (field === 3) for (const value of pbf.readPackedDouble([])) obj.doubles.push(value.toString());
+    }
+    return obj;
+}
+export function writeTypeStringRepeated(obj, pbf) {
+    if (obj.packed) pbf.writePackedVarint(1, obj.packed.map(value => parseInt(value, 10)));
+    if (obj.unpacked) for (const item of obj.unpacked) pbf.writeVarintField(2, parseInt(item, 10));
+    if (obj.doubles) pbf.writePackedDouble(3, obj.doubles.map(value => parseFloat(value)));
+}
