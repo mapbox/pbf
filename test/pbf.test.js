@@ -204,6 +204,21 @@ test('writes fixed-width fields to a view with a non-zero byteOffset', () => {
     });
 });
 
+test('packed floats and doubles match scalar writes at length boundaries', () => {
+    for (const type of ['Float', 'Double']) {
+        for (const count of [15, 16, 31, 32, 2047, 2048, 4095, 4096]) {
+            const values = Array.from({length: count}, (_, i) => [0, -0, 1.25, -Infinity, NaN][i % 5]);
+            const actual = new PbfWriter();
+            const expected = new PbfWriter();
+            actual[`writePacked${type}`](128, values);
+            expected.writeMessage(128, (arr, writer) => {
+                for (const value of arr) writer[`write${type}`](value);
+            }, values);
+            assert.deepEqual(actual.finish(), expected.finish());
+        }
+    }
+});
+
 test('readPacked and writePacked', () => {
     const testNumbers2 = testNumbers.slice(0, 10);
 

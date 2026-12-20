@@ -443,14 +443,28 @@ export class PbfWriter {
      * @param {number[]} arr
      */
     writePackedFloat(tag, arr) {
-        if (arr.length) this.writeMessage(tag, writePackedFloat, arr);
+        if (!arr.length) return;
+        const len = arr.length * 4;
+        this.writeTag(tag, PBF_BYTES);
+        this.writeVarint(len);
+        this.realloc(len);
+        const {dataView, pos} = this;
+        for (let i = 0; i < arr.length; i++) dataView.setFloat32(pos + i * 4, arr[i], true);
+        this.pos += len;
     }
     /**
      * @param {number} tag
      * @param {number[]} arr
      */
     writePackedDouble(tag, arr) {
-        if (arr.length) this.writeMessage(tag, writePackedDouble, arr);
+        if (!arr.length) return;
+        const len = arr.length * 8;
+        this.writeTag(tag, PBF_BYTES);
+        this.writeVarint(len);
+        this.realloc(len);
+        const {dataView, pos} = this;
+        for (let i = 0; i < arr.length; i++) dataView.setFloat64(pos + i * 8, arr[i], true);
+        this.pos += len;
     }
     /**
      * @param {number} tag
@@ -703,20 +717,6 @@ function writePackedVarint(arr, pbf) {
  */
 function writePackedSVarint(arr, pbf) {
     for (let i = 0; i < arr.length; i++) pbf.writeSVarint(arr[i]);
-}
-/**
- * @param {number[]} arr
- * @param {PbfWriter} pbf
- */
-function writePackedFloat(arr, pbf) {
-    for (let i = 0; i < arr.length; i++) pbf.writeFloat(arr[i]);
-}
-/**
- * @param {number[]} arr
- * @param {PbfWriter} pbf
- */
-function writePackedDouble(arr, pbf) {
-    for (let i = 0; i < arr.length; i++) pbf.writeDouble(arr[i]);
 }
 /**
  * @param {boolean[]} arr
