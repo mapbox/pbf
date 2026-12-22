@@ -113,8 +113,10 @@ export class PbfReader {
     }
 
     readSVarint() {
+        const start = this.pos;
         const num = this.readVarint();
         if (num < 0x100000000) return (num >>> 1) ^ -(num & 1);
+        if (num > Number.MAX_SAFE_INTEGER) return readBigSVarint(this.buf, start, this.pos); // num was rounded
         return num % 2 === 1 ? (num + 1) / -2 : num / 2; // zigzag encoding
     }
 
@@ -334,7 +336,8 @@ export class PbfWriter {
 
     /** @param {number} val */
     writeSVarint(val) {
-        this.writeVarint(val < 0 ? -val * 2 - 1 : val * 2);
+        if (val < -0x10000000000000 && val >= -0x8000000000000000) writeBigNegativeSVarint(val, this);
+        else this.writeVarint(val < 0 ? -val * 2 - 1 : val * 2);
     }
 
     /** @param {boolean} val */
@@ -590,12 +593,38 @@ function readVarintRemainder(l, s, p) {
 }
 
 /**
+ * Decode a zigzag varint that is too large for a double without losing its lowest (sign) bit.
+ * @param {Uint8Array} buf
+ * @param {number} start
+ * @param {number} end
+ */
+function readBigSVarint(buf, start, end) {
+    let val = 0n;
+    for (let i = end - 1; i >= start; i--) val = val << 7n | BigInt(buf[i] & 0x7f);
+    val = BigInt.asUintN(64, val);
+    return Number(val & 1n ? -(val >> 1n) - 1n : val >> 1n);
+}
+
+/**
  * @param {number} low
  * @param {number} high
  * @param {boolean} [isSigned]
  */
 function toNum(low, high, isSigned) {
     return isSigned ? high * 0x100000000 + (low >>> 0) : ((high >>> 0) * 0x100000000) + (low >>> 0);
+}
+
+/**
+ * @param {number} val
+ * @param {PbfWriter} pbf
+ */
+function writeBigNegativeSVarint(val, pbf) {
+    const zigzag = BigInt(val) * -2n - 1n;
+    const high = Number(zigzag >> 32n);
+
+    pbf.realloc(10);
+    writeBigVarintLow(Number(zigzag & 0xffffffffn), high, pbf);
+    writeBigVarintHigh(high, pbf);
 }
 
 /**

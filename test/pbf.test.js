@@ -124,6 +124,15 @@ test('readSVarint around the 32-bit boundaries', () => {
     assert.equal(reader.pos, reader.length);
 });
 
+test('readSVarint & writeSVarint round-trip negative values past the 52-bit zigzag boundary', () => {
+    const values = [-(2 ** 52) - 1, -(2 ** 52) - 2, -(2 ** 53) + 1, -10833597013115210, -(2 ** 63)];
+    const writer = new PbfWriter();
+    for (const value of values) writer.writeSVarint(value);
+    const reader = new PbfReader(writer.finish());
+    for (const value of values) assert.equal(reader.readSVarint(), value);
+    assert.equal(reader.pos, reader.length);
+});
+
 test('readSVarint returns positive zero', () => {
     const writer = new PbfWriter();
     writer.writeSVarint(0);
