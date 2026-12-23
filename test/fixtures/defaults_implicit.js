@@ -14,7 +14,7 @@ export function readEnvelope(pbf, end) {
     const obj = {type: 0, name: "", flag: false, weight: 0, id: 0, tags: [], numbers: [], bytes: undefined, custom: undefined, types: []};
     let field;
     while ((field = pbf.nextField(end))) {
-        if (field === 1) obj.type = pbf.readVarint();
+        if (field === 1) obj.type = pbf.readVarint(true);
         else if (field === 2) obj.name = pbf.readString();
         else if (field === 3) obj.flag = pbf.readBoolean();
         else if (field === 4) obj.weight = pbf.readFloat();
@@ -23,7 +23,7 @@ export function readEnvelope(pbf, end) {
         else if (field === 7) pbf.readPackedVarint(obj.numbers, true);
         else if (field === 8) obj.bytes = pbf.readBytes();
         else if (field === 9) obj.custom = readCustomType(pbf, pbf.readVarint() + pbf.pos);
-        else if (field === 10) pbf.readPackedVarint(obj.types);
+        else if (field === 10) pbf.readPackedVarint(obj.types, true);
     }
     return obj;
 }

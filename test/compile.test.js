@@ -5,6 +5,7 @@ import {resolve} from '../resolve.js';
 
 import {PbfReader, PbfWriter} from '../index.js';
 import {compile, compileRaw} from '../compile.js';
+import parse from 'protocol-buffers-schema';
 
 test('compiles all proto files to proper js and type declarations', () => {
     const files = fs.readdirSync(new URL('fixtures', import.meta.url));
@@ -585,4 +586,21 @@ test('resolves imports against include paths, reading each file once', () => {
 test('throws on imports missing from include paths', () => {
     const file = new URL('fixtures/include/foo/models/v1/test.proto', import.meta.url);
     assert.throws(() => resolve(file, {paths: []}), /Import "foo\/models\/v1\/common.proto" in .*test.proto not found/);
+});
+
+test('reads negative enum values', () => {
+    const {readEnvelope, writeEnvelope} = compile(parse(`
+        syntax = "proto3";
+        enum Level { NONE = 0; LOW = -1; }
+        message Envelope {
+            Level level = 1;
+            repeated Level packed = 2;
+            repeated Level unpacked = 3 [packed = false];
+            map<string, Level> map = 4;
+        }
+    `));
+    const data = {level: -1, packed: [-1, 0], unpacked: [0, -1], map: {a: -1}};
+    const pbf = new PbfWriter();
+    writeEnvelope(data, pbf);
+    assert.deepEqual(readEnvelope(new PbfReader(pbf.finish())), data);
 });
