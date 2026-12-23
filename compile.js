@@ -489,6 +489,18 @@ function buildContext(proto, parent, mapEntryField) {
     return obj;
 }
 
+/** @type {Record<string, string>} */
+const ESCAPES = {a: '\x07', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v'};
+
+/**
+ * The schema parser returns string literals as they are in the source, with quotes and escapes.
+ * @param {string} str
+ */
+function unquote(str) {
+    if (!/^(["']).*\1$/.test(str)) return str;
+    return str.slice(1, -1).replace(/\\(.)/g, (_, c) => ESCAPES[c] ?? c);
+}
+
 /**
  * @param {ProtoField} field
  * @param {string} [value]
@@ -499,7 +511,7 @@ function getDefaultValue(field, value) {
 
     const t = TYPES[field.type];
     if (!t || t.m === 'Bytes') return undefined; // unknown / message / bytes
-    if (t.m === 'String') return value || '';
+    if (t.m === 'String') return value ? unquote(value) : '';
     if (t.m === 'Boolean') return value === 'true';
 
     const isFloat = t.m === 'Float' || t.m === 'Double';
