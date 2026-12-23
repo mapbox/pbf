@@ -19,6 +19,7 @@ import pkg from './package.json' with {type: 'json'};
  * @property {string} type
  * @property {number | string} tag
  * @property {boolean} [repeated]
+ * @property {boolean} [required]
  * @property {string | null} [oneof]
  * @property {{from: string, to: string} | null} [map]
  * @property {Record<string, any>} options
@@ -569,8 +570,9 @@ function getDefaultWriteTest(ctx, field) {
     let code = `    if (obj.${field.name}`;
 
     if (!field.repeated && !getSubMessage(ctx, field)) {
-        if (def === undefined || def || field.oneof) code += ' != null';
-        if (def) code += ` && obj.${field.name} !== ${JSON.stringify(def)}`;
+        // other implementations reject messages with missing required fields, so write those even if default
+        if (def === undefined || def || field.oneof || field.required) code += ' != null';
+        if (def && !field.required) code += ` && obj.${field.name} !== ${JSON.stringify(def)}`;
     }
     return `${code}) `;
 }

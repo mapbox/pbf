@@ -5,6 +5,7 @@ import {resolve} from '../resolve.js';
 
 import {PbfReader, PbfWriter} from '../index.js';
 import {compile, compileRaw} from '../compile.js';
+import parse from 'protocol-buffers-schema';
 
 test('compiles all proto files to proper js and type declarations', () => {
     const files = fs.readdirSync(new URL('fixtures', import.meta.url));
@@ -33,7 +34,7 @@ test('compiles vector tile proto', () => {
     const pbf = new PbfWriter();
     writeTile(tile, pbf);
     const buf = pbf.finish();
-    assert.equal(buf.length, 124946);
+    assert.equal(buf.length, 124968);
 });
 
 test('compiles proto with embedded type reference', () => {
@@ -585,4 +586,22 @@ test('resolves imports against include paths, reading each file once', () => {
 test('throws on imports missing from include paths', () => {
     const file = new URL('fixtures/include/foo/models/v1/test.proto', import.meta.url);
     assert.throws(() => resolve(file, {paths: []}), /Import "foo\/models\/v1\/common.proto" in .*test.proto not found/);
+});
+
+test('writes required fields with default values', () => {
+    const {writeEnvelope} = compile(parse(`
+        syntax = "proto2";
+        message Envelope {
+            required int32 id = 1;
+            required int32 version = 2 [default = 1];
+            optional int32 optional = 3;
+        }
+    `));
+    let pbf = new PbfWriter();
+    writeEnvelope({id: 0, version: 1, optional: 0}, pbf);
+    assert.deepEqual([...pbf.finish()], [8, 0, 16, 1]);
+
+    pbf = new PbfWriter();
+    writeEnvelope({}, pbf);
+    assert.equal(pbf.finish().length, 0);
 });

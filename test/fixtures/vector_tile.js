@@ -74,8 +74,8 @@ export function readTileLayer(pbf, end) {
     return obj;
 }
 export function writeTileLayer(obj, pbf) {
-    if (obj.version != null && obj.version !== 1) pbf.writeVarintField(15, obj.version);
-    if (obj.name) pbf.writeStringField(1, obj.name);
+    if (obj.version != null) pbf.writeVarintField(15, obj.version);
+    if (obj.name != null) pbf.writeStringField(1, obj.name);
     if (obj.features) for (const item of obj.features) pbf.writeMessage(2, writeTileFeature, item);
     if (obj.keys) for (const item of obj.keys) pbf.writeStringField(3, item);
     if (obj.values) for (const item of obj.values) pbf.writeMessage(4, writeTileValue, item);
