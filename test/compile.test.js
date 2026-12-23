@@ -5,6 +5,7 @@ import {resolve} from '../resolve.js';
 
 import {PbfReader, PbfWriter} from '../index.js';
 import {compile, compileRaw} from '../compile.js';
+import parse from 'protocol-buffers-schema';
 
 test('compiles all proto files to proper js and type declarations', () => {
     const files = fs.readdirSync(new URL('fixtures', import.meta.url));
@@ -585,4 +586,22 @@ test('resolves imports against include paths, reading each file once', () => {
 test('throws on imports missing from include paths', () => {
     const file = new URL('fixtures/include/foo/models/v1/test.proto', import.meta.url);
     assert.throws(() => resolve(file, {paths: []}), /Import "foo\/models\/v1\/common.proto" in .*test.proto not found/);
+});
+
+test('handles quoted string defaults', () => {
+    const {readEnvelope, writeEnvelope} = compile(parse(String.raw`
+        syntax = "proto2";
+        message Envelope {
+            optional string double = 1 [default = "hello, world"];
+            optional string single = 2 [default = 'it"s'];
+            optional string escaped = 3 [default = "a\"b\\n\n"];
+            optional string empty = 4 [default = ""];
+        }
+    `));
+    const defaults = {double: 'hello, world', single: 'it"s', escaped: 'a"b\\n\n', empty: ''};
+    assert.deepEqual(readEnvelope(new PbfReader(new Uint8Array(0))), defaults);
+
+    const pbf = new PbfWriter();
+    writeEnvelope(defaults, pbf);
+    assert.equal(pbf.finish().length, 0);
 });
