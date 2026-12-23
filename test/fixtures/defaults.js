@@ -8,7 +8,7 @@ export function readEnvelope(pbf, end) {
     const obj = {type: 1, name: "test", flag: true, weight: 1.5, id: 1};
     let field;
     while ((field = pbf.nextField(end))) {
-        if (field === 1) obj.type = pbf.readVarint();
+        if (field === 1) obj.type = pbf.readVarint(true);
         else if (field === 2) obj.name = pbf.readString();
         else if (field === 3) obj.flag = pbf.readBoolean();
         else if (field === 4) obj.weight = pbf.readFloat();

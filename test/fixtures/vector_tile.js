@@ -48,7 +48,7 @@ export function readTileFeature(pbf, end) {
     while ((field = pbf.nextField(end))) {
         if (field === 1) obj.id = pbf.readVarint();
         else if (field === 2) pbf.readPackedVarint(obj.tags);
-        else if (field === 3) obj.type = pbf.readVarint();
+        else if (field === 3) obj.type = pbf.readVarint(true);
         else if (field === 4) pbf.readPackedVarint(obj.geometry);
     }
     return obj;

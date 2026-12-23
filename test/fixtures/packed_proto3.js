@@ -9,7 +9,7 @@ export function readNotPacked(pbf, end) {
     let field;
     while ((field = pbf.nextField(end))) {
         if (field === 1) pbf.readPackedVarint(obj.value, true);
-        else if (field === 2) pbf.readPackedVarint(obj.types);
+        else if (field === 2) pbf.readPackedVarint(obj.types, true);
     }
     return obj;
 }
@@ -23,7 +23,7 @@ export function readFalsePacked(pbf, end) {
     let field;
     while ((field = pbf.nextField(end))) {
         if (field === 1) pbf.readPackedVarint(obj.value, true);
-        else if (field === 2) pbf.readPackedVarint(obj.types);
+        else if (field === 2) pbf.readPackedVarint(obj.types, true);
     }
     return obj;
 }

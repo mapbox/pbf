@@ -316,7 +316,7 @@ const TYPES = {
     sfixed32: {m: 'SFixed32', packable: true},
     sfixed64: {m: 'SFixed64', packable: true},
     bytes: {m: 'Bytes'},
-    enum: {m: 'Varint', packable: true},
+    enum: {m: 'Varint', packable: true, signed: true},
 };
 
 /**
