@@ -369,6 +369,20 @@ test('writeString & readString with supplementary-plane characters', () => {
     }
 });
 
+test('writeString & readString keep a leading byte order mark', () => {
+    const strings = [
+        '\uFEFFhi',
+        `\uFEFF${'x'.repeat(40)}`,
+        `\uFEFF${'\u00e9'.repeat(40)}`,
+        '\uFEFF\u{1F600}'
+    ];
+    for (const str of strings) {
+        const writer = new PbfWriter();
+        writer.writeString(str);
+        assert.equal(new PbfReader(writer.finish()).readString(), str);
+    }
+});
+
 test('more complicated utf8', () => {
     const writer = new PbfWriter();
     // crazy test from github.com/mathiasbynens/utf8.js

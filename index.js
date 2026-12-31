@@ -7,7 +7,8 @@ const SHIFT_RIGHT_32 = 1 / SHIFT_LEFT_32;
 // starting with ASCII and below 32 bytes for others (fewer chars per byte, and a costlier TextDecoder call).
 const TEXT_DECODER_MIN_LENGTH = 12;
 const TEXT_DECODER_MIN_LENGTH_NON_ASCII = 32;
-const utf8TextDecoder = new TextDecoder();
+// keep a leading U+FEFF instead of stripping it
+const utf8TextDecoder = new TextDecoder('utf-8', {ignoreBOM: true});
 
 const PBF_VARINT  = 0; // varint: int32, int64, uint32, uint64, sint32, sint64, bool, enum
 const PBF_FIXED64 = 1; // 64-bit: double, fixed64, sfixed64
