@@ -147,6 +147,41 @@ test('compiles defaults', () => {
     });
 });
 
+test('compiles inf, nan and non-decimal integer defaults', () => {
+    const field = (name, type, tag, def) => ({name, type, tag, options: {default: def}});
+    const proto = {syntax: 2, messages: [{name: 'M', fields: [
+        field('a', 'double', 1, 'inf'),
+        field('b', 'float', 2, '-inf'),
+        field('c', 'double', 3, 'nan'),
+        field('d', 'int32', 4, '0x10'),
+        field('e', 'uint32', 5, '010'),
+        field('f', 'int32', 6, '-0x10')
+    ]}]};
+    const {readM, writeM} = compile(proto);
+
+    const pbf = new PbfWriter();
+    writeM({}, pbf);
+    assert.deepEqual(readM(new PbfReader(pbf.finish())), {
+        a: Infinity, b: -Infinity, c: NaN, d: 16, e: 8, f: -16
+    });
+
+    // 0 differs from the NaN default, so it must be written explicitly
+    const pbf2 = new PbfWriter();
+    writeM({c: 0}, pbf2);
+    assert.equal(readM(new PbfReader(pbf2.finish())).c, 0);
+
+    // NaN and -0 differ from a zero default, so they must be written too
+    const proto3 = {syntax: 3, messages: [{name: 'N', fields: [
+        {name: 'a', type: 'double', tag: 1, options: {}}
+    ]}]};
+    const {readN, writeN} = compile(proto3);
+    for (const value of [NaN, -0, 0]) {
+        const pbf3 = new PbfWriter();
+        writeN({a: value}, pbf3);
+        assert.ok(Object.is(readN(new PbfReader(pbf3.finish())).a, value));
+    }
+});
+
 test('compiles proto3 ignoring defaults', () => {
     const proto = resolve(new URL('fixtures/defaults_proto3.proto', import.meta.url));
     const {readEnvelope, writeEnvelope} = compile(proto);
