@@ -244,11 +244,21 @@ function getTSType(ctx, field) {
     return field.repeated ? `${tsType}[]` : tsType;
 }
 
+/**
+ * Serializes a default value into generated code. JSON.stringify would turn
+ * Infinity and NaN into null and -0 into 0, losing proto2 float defaults.
+ * @param {any} value
+ */
+function compileDefaultValue(value) {
+    return typeof value === 'number' && !Number.isFinite(value) ? String(value) :
+        Object.is(value, -0) ? '-0' : JSON.stringify(value);
+}
+
 /** @param {Context} ctx */
 function compileDest(ctx) {
     const props = new Set();
     for (const {name, oneof} of ctx._proto.fields ?? []) {
-        props.add(`${name}: ${JSON.stringify(ctx._defaults[name])}`);
+        props.add(`${name}: ${compileDefaultValue(ctx._defaults[name])}`);
         if (oneof) props.add(`${oneof}: undefined`);
     }
     return `{${[...props].join(', ')}}`;
@@ -490,6 +500,30 @@ function buildContext(proto, parent, mapEntryField) {
 }
 
 /**
+ * Protobuf float defaults may be written as inf, -inf or nan, which parseFloat
+ * does not understand.
+ * @param {string} value
+ */
+function parseFloatDefault(value) {
+    return value === 'inf' ? Infinity :
+        value === '-inf' ? -Infinity :
+        value === 'nan' ? NaN : parseFloat(value);
+}
+
+/**
+ * Protobuf integer literals may be decimal, octal (leading 0) or hex (0x),
+ * with an optional sign.
+ * @param {string} value
+ */
+function parseIntDefault(value) {
+    const match = /^([+-]?)(0[xX][0-9a-fA-F]+|0[0-7]*|[0-9]+)$/.exec(value);
+    if (!match) return parseInt(value, 10);
+    const [, sign, digits] = match;
+    const radix = /^0[xX]/.test(digits) ? 16 : digits.length > 1 && digits[0] === '0' ? 8 : 10;
+    return (sign === '-' ? -1 : 1) * parseInt(digits, radix);
+}
+
+/**
  * @param {ProtoField} field
  * @param {string} [value]
  */
@@ -503,7 +537,7 @@ function getDefaultValue(field, value) {
     if (t.m === 'Boolean') return value === 'true';
 
     const isFloat = t.m === 'Float' || t.m === 'Double';
-    const num = value ? (isFloat ? parseFloat(value) : parseInt(value, 10)) : 0;
+    const num = value ? (isFloat ? parseFloatDefault(value) : parseIntDefault(value)) : 0;
     return fieldShouldUseStringAsNumber(field) ? num.toString() : num;
 }
 
@@ -569,8 +603,14 @@ function getDefaultWriteTest(ctx, field) {
     let code = `    if (obj.${field.name}`;
 
     if (!field.repeated && !getSubMessage(ctx, field)) {
-        if (def === undefined || def || field.oneof) code += ' != null';
-        if (def) code += ` && obj.${field.name} !== ${JSON.stringify(def)}`;
+        if (typeof def === 'number' && !field.oneof) {
+            // Object.is distinguishes NaN, -0 and 0, which a truthiness test
+            // would all treat as the default and drop on write
+            code += ` != null && !Object.is(obj.${field.name}, ${compileDefaultValue(def)})`;
+        } else {
+            if (def === undefined || def || field.oneof) code += ' != null';
+            if (def) code += ` && obj.${field.name} !== ${compileDefaultValue(def)}`;
+        }
     }
     return `${code}) `;
 }
